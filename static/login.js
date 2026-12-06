@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.status === 'success') {
                     step1.classList.add('hidden');
                     step2.classList.remove('hidden');
-                    showMessage("OTP sent successfully! Check your inbox.", "success-text");
+                    showMessage(data.message || "OTP sent successfully! Check your inbox.", "success-text");
                 } else {
                     sendOtpBtn.innerText = "Send Verification OTP";
                     sendOtpBtn.disabled = false;

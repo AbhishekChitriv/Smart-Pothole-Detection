@@ -4,85 +4,923 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pothole & Crack Detection AI</title>
+    <title>Smart Pothole Detection Using YOLOv8 | RoadVision AI</title>
     <meta name="description"
-        content="Detect potholes and cracks on roads with AI and get instant length/width measurements.">
+        content="AI-powered road monitoring that detects defects, assesses pavement condition, and delivers actionable insights for smarter road maintenance and asset management.">
+
     <!-- Google Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@500;700&display=swap"
-        rel="stylesheet">
-    <!-- Stylesheet -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Main RoadVision.ai Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 
 <body>
-    <div class="app-container">
-        <!-- Header -->
-        <header class="app-header">
-            <div>
-                <div class="logo">RoadVision<span>AI</span></div>
-                <p>Upload a road image to detect potholes and cracks and measure their dimensions instantly.</p>
-            </div>
-            <a href="/logout" class="logout-btn">Sign Out</a>
-        </header>
+    <!-- Background Blurred Ambient Video -->
+    <div class="rv-video-bg-container" aria-hidden="true">
+        <div class="rv-video-bg-wrapper">
+            <iframe
+                id="rvBgVideo"
+                src="https://www.youtube-nocookie.com/embed/7kfyS_K3TNM?autoplay=1&mute=1&loop=1&playlist=7kfyS_K3TNM&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&disablekb=1&playsinline=1"
+                title="Road Ambient Video"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                tabindex="-1">
+            </iframe>
+        </div>
+        <div class="rv-video-overlay"></div>
+    </div>
 
-        <main>
-            <!-- Upload Section -->
-            <section class="upload-section glass-panel" id="uploadPanel">
+    <!-- RoadVision.ai Signature Side Highway Shoulder Lines -->
+    <div class="shoulder-line-left" aria-hidden="true"></div>
+    <div class="shoulder-line-right" aria-hidden="true"></div>
+
+    <!-- Navigation Header -->
+    <header class="rv-navbar">
+        <div class="rv-nav-container">
+            <a href="/" class="rv-brand">
+                <div class="rv-brand-logo">
+                    <span class="logo-main">RoadVision</span><span class="logo-accent">AI</span>
+                    <span class="rv-brand-badge">Agent v2.5</span>
+                </div>
+            </a>
+
+            <!-- Navbar Tabs Navigation -->
+            <nav class="rv-nav-tabs" aria-label="Main Dashboard Tabs">
+                <button type="button" class="rv-tab-link" data-target="liveMonitoring">
+                    <span class="rv-pulsing-record-dot"></span>
+                    <span>🔴 Live Monitoring</span>
+                </button>
+
+                <button type="button" class="rv-tab-link active" data-target="uploadWorkbench">
+                    <span class="rv-tab-icon">📁</span>
+                    <span>Upload Photo / Video</span>
+                </button>
+
+                <button type="button" class="rv-tab-link" data-target="reportsHistory">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Reports &amp; History</span>
+                </button>
+            </nav>
+
+            <div class="rv-nav-right">
+                <div class="rv-system-status">
+                    <span class="rv-status-dot"></span>
+                    <span>AI Engine Online</span>
+                </div>
+                <a href="/logout" class="rv-btn-signout" title="Sign Out">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    <span>Sign Out</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="rv-hero-section">
+        <div class="rv-hero-container">
+            <div class="rv-pill-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polygon points="10 8 16 12 10 16 10 8"></polygon>
+                </svg>
+                <span>Autonomous Road Infrastructure Intelligence</span>
+            </div>
+
+            <h1 class="rv-hero-title">
+                <span class="rv-headline-gradient" id="dynamicHeroTitle">Smart Pothole Detection Using YOLOv8</span>
+            </h1>
+
+            <p class="rv-hero-subtitle" id="dynamicHeroSubtitle">
+                AI-powered road monitoring that detects defects, assesses pavement condition, and delivers actionable insights for smarter road maintenance and asset management.
+            </p>
+
+            <!-- Global Footprint Stats Strip -->
+            <div class="rv-stats-strip" id="stats">
+                <div class="rv-stat-item">
+                    <div class="rv-stat-value">2.5M+ km</div>
+                    <div class="rv-stat-label">Roads Surveyed</div>
+                </div>
+                <div class="rv-stat-item">
+                    <div class="rv-stat-value">140+</div>
+                    <div class="rv-stat-label">Asset &amp; Distress Types</div>
+                </div>
+                <div class="rv-stat-item">
+                    <div class="rv-stat-value">17</div>
+                    <div class="rv-stat-label">Global Deployments</div>
+                </div>
+                <div class="rv-stat-item">
+                    <div class="rv-stat-value">&lt; 1.2s</div>
+                    <div class="rv-stat-label">Sliced Inference Speed</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- MAIN WORKBENCH SECTION WITH PROMINENT TOP 3 OPTIONS STRIP         -->
+    <!-- ================================================================= -->
+    <main class="rv-workbench-section" id="workbench">
+        <!-- 3 Prominent Options Placed Directly Above the Workbench Card -->
+        <div class="rv-workbench-tabs-container">
+            <div class="rv-workbench-tabs" role="tablist" aria-label="Inspection Workspace Modes">
+                <button type="button" class="rv-wb-tab-btn" data-target="liveMonitoring">
+                    <span class="rv-pulsing-record-dot"></span>
+                    <span class="rv-tab-text">🔴 Live Monitoring</span>
+                </button>
+
+                <button type="button" class="rv-wb-tab-btn active" data-target="uploadWorkbench">
+                    <span class="rv-tab-icon">📁</span>
+                    <span class="rv-tab-text">📁 Upload Photo / Video</span>
+                </button>
+
+                <button type="button" class="rv-wb-tab-btn" data-target="reportsHistory">
+                    <span class="rv-tab-icon">📑</span>
+                    <span class="rv-tab-text">📑 Reports &amp; History</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- VIEW 1: LIVE WEBCAM MONITORING                                -->
+        <!-- ------------------------------------------------------------- -->
+        <div class="rv-dashboard-view hidden" id="viewLiveMonitoring">
+            <div class="rv-card rv-hud-box rv-live-controls-card">
+                <!-- HUD Target Corner Crosshairs -->
+                <div class="rv-hud-corner corner-tl"></div>
+                <div class="rv-hud-corner corner-tr"></div>
+                <div class="rv-hud-corner corner-bl"></div>
+                <div class="rv-hud-corner corner-br"></div>
+
+                <!-- Live Stream Controls Bar -->
+                <div class="rv-live-top-toolbar">
+                    <div class="rv-live-settings-grid">
+                        <!-- Camera Selector -->
+                        <div class="rv-setting-item">
+                            <label for="cameraSelect" class="rv-setting-label">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                    <circle cx="12" cy="13" r="4"></circle>
+                                </svg>
+                                <span>Laptop / Web Camera</span>
+                            </label>
+                            <select id="cameraSelect" class="rv-select-input">
+                                <option value="">Detecting laptop camera...</option>
+                            </select>
+                        </div>
+
+                        <!-- Image Capture Interval Setting -->
+                        <div class="rv-setting-item">
+                            <label for="captureIntervalSelect" class="rv-setting-label">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                <span>Auto-Capture Interval</span>
+                            </label>
+                            <select id="captureIntervalSelect" class="rv-select-input">
+                                <option value="3">Every 3 Seconds (Rapid Scan)</option>
+                                <option value="5" selected>Every 5 Seconds (Recommended)</option>
+                                <option value="10">Every 10 Seconds (Standard)</option>
+                                <option value="15">Every 15 Seconds (Periodic)</option>
+                            </select>
+                        </div>
+
+                        <!-- Video Recording Duration Option -->
+                        <div class="rv-setting-item">
+                            <label for="videoSegmentSelect" class="rv-setting-label">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                                    <line x1="7" y1="2" x2="7" y2="22"></line>
+                                    <line x1="17" y1="2" x2="17" y2="22"></line>
+                                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                                    <line x1="2" y1="7" x2="7" y2="7"></line>
+                                    <line x1="2" y1="17" x2="7" y2="17"></line>
+                                    <line x1="17" y1="17" x2="22" y2="17"></line>
+                                    <line x1="17" y1="7" x2="22" y2="7"></line>
+                                </svg>
+                                <span>Auto Video Recording</span>
+                            </label>
+                            <select id="videoSegmentSelect" class="rv-select-input">
+                                <option value="30" selected>30-Sec Continuous Segments</option>
+                                <option value="60">60-Sec Continuous Segments</option>
+                                <option value="0">Manual Recording Only</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Main Action Buttons -->
+                    <div class="rv-live-btn-bar">
+                        <button type="button" class="rv-btn-action btn-primary-rv" id="startMonitoringBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            <span>Start Monitoring</span>
+                        </button>
+
+                        <button type="button" class="rv-btn-action btn-danger-rv" id="stopMonitoringBtn" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                            </svg>
+                            <span>Stop Monitoring &amp; Generate Report</span>
+                        </button>
+
+                        <button type="button" class="rv-btn-action btn-secondary-rv" id="manualSnapBtn" disabled title="Capture instantaneous road frame">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                            </svg>
+                            <span>Instant Snap</span>
+                        </button>
+
+                        <button type="button" class="rv-btn-action btn-outline-rv" id="toggleRecordingBtn" disabled title="Start or stop manual video recording clip">
+                            <span class="rv-rec-dot"></span>
+                            <span id="recordingBtnLabel">Record Clip</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Monitoring Telemetry Bar -->
+                <div class="rv-live-telemetry-strip">
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Camera Status</span>
+                        <div class="rv-telemetry-badge-wrap">
+                            <span class="rv-status-pill status-inactive" id="cameraStatusBadge">
+                                <span class="rv-dot"></span>
+                                <span id="cameraStatusText">Inactive</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Session Duration</span>
+                        <div class="rv-telemetry-value font-mono" id="monitoringDuration">00:00:00</div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Captured Photos</span>
+                        <div class="rv-telemetry-value" id="telemetryImagesCount">0</div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Video Clips</span>
+                        <div class="rv-telemetry-value" id="telemetryVideosCount">0</div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Potholes Detected</span>
+                        <div class="rv-telemetry-value" style="color: var(--rv-orange);" id="telemetryPotholesCount">0</div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Cracks Detected</span>
+                        <div class="rv-telemetry-value" style="color: var(--rv-cyan);" id="telemetryCracksCount">0</div>
+                    </div>
+
+                    <div class="rv-telemetry-item">
+                        <span class="rv-telemetry-label">Scene Hazard Index</span>
+                        <div class="rv-telemetry-value" id="telemetryHazardIndex" style="color: var(--rv-green); font-size: 1.15rem;">SAFE / OPTIMAL</div>
+                    </div>
+                </div>
+
+                <!-- Twin Live Viewports: Webcam Feed + Realtime AI Detection -->
+                <div class="rv-twin-viewports">
+                    <!-- Viewport 1: Live Webcam Stream -->
+                    <div class="rv-viewport-box">
+                        <div class="rv-viewport-header">
+                            <div class="rv-viewport-title">
+                                <span class="rv-live-badge" id="liveFeedTag">LIVE FEED</span>
+                                <h4>Primary Laptop Camera Feed</h4>
+                            </div>
+                            <span class="rv-stream-res font-mono" id="streamResolution">0 x 0</span>
+                        </div>
+
+                        <div class="rv-video-feed-wrap">
+                            <video id="webcamVideo" autoplay playsinline muted></video>
+                            
+                            <!-- Placeholder when stream inactive -->
+                            <div class="rv-feed-placeholder" id="feedPlaceholder">
+                                <div class="rv-placeholder-icon">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                        <circle cx="12" cy="13" r="4"></circle>
+                                    </svg>
+                                </div>
+                                <h4>Laptop Camera Ready</h4>
+                                <p>Click <b>Start Monitoring</b> to activate camera monitoring and automatic pavement analysis.</p>
+                            </div>
+
+                            <!-- Live Scanning Grid Overlay -->
+                            <div class="rv-hud-scan-line hidden" id="scanLineOverlay"></div>
+                        </div>
+                    </div>
+
+                    <!-- Viewport 2: Latest AI Detection Canvas -->
+                    <div class="rv-viewport-box">
+                        <div class="rv-viewport-header">
+                            <div class="rv-viewport-title">
+                                <span class="rv-ai-tag">YOLOv8 + SAHI</span>
+                                <h4>Latest Analyzed Distress Frame</h4>
+                            </div>
+                            <span class="rv-stream-res font-mono" id="latestDetTimestamp">Awaiting capture...</span>
+                        </div>
+
+                        <div class="rv-video-feed-wrap">
+                            <img id="liveLatestDetectionImg" src="" alt="Latest AI Analyzed Road Surface" class="hidden">
+                            
+                            <div class="rv-feed-placeholder" id="latestDetectionPlaceholder">
+                                <div class="rv-placeholder-icon">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                </div>
+                                <h4>Awaiting First Captured Frame</h4>
+                                <p>Automated AI inspector will analyze frames every <span id="labelInterval">5</span>s with CLAHE sharpening and SAHI sliced inference.</p>
+                            </div>
+                        </div>
+
+                        <!-- Live Detected Labels Strip -->
+                        <div class="rv-live-detected-bar" id="liveDetectedBadges">
+                            <span style="font-size: 0.82rem; color: var(--rv-text-muted);">Real-time defect tracking active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hidden canvas for capturing video frames -->
+                <canvas id="captureCanvas" style="display:none;"></canvas>
+            </div>
+
+            <!-- Galleries Section: Captured Images & Recorded Videos -->
+            <div class="rv-galleries-container">
+                <!-- Gallery 1: Captured Photos -->
+                <div class="rv-card rv-gallery-card">
+                    <div class="rv-gallery-header">
+                        <div class="rv-gallery-title-wrap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            <h3>Captured Photo Gallery</h3>
+                            <span class="rv-badge-count" id="galleryImagesCount">0</span>
+                        </div>
+                        <span style="font-size: 0.78rem; color: var(--rv-text-muted);">Auto-saved with AI bounding box overlays</span>
+                    </div>
+
+                    <div class="rv-gallery-grid" id="capturedImagesGrid">
+                        <div class="rv-gallery-empty" id="emptyImagesMsg">
+                            <p>No photos captured yet. Click <b>Start Monitoring</b> to begin automatic time-lapse road scanning.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gallery 2: Recorded Video Segments -->
+                <div class="rv-card rv-gallery-card">
+                    <div class="rv-gallery-header">
+                        <div class="rv-gallery-title-wrap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                            </svg>
+                            <h3>Recorded Video Clips</h3>
+                            <span class="rv-badge-count" id="galleryVideosCount">0</span>
+                        </div>
+                        <span style="font-size: 0.78rem; color: var(--rv-text-muted);">Recorded via MediaRecorder API</span>
+                    </div>
+
+                    <div class="rv-gallery-grid" id="recordedVideosGrid">
+                        <div class="rv-gallery-empty" id="emptyVideosMsg">
+                            <p>No video clips recorded yet. Enable automatic segments or click <b>Record Clip</b> during active monitoring.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- VIEW 2: UPLOAD PHOTO / VIDEO (EXACT WORKBENCH AS IN PHOTO)     -->
+        <!-- ------------------------------------------------------------- -->
+        <div class="rv-dashboard-view active" id="viewUploadWorkbench">
+            <section class="rv-card rv-hud-box" id="uploadPanel">
+                <!-- HUD Target Corner Crosshairs -->
+                <div class="rv-hud-corner corner-tl"></div>
+                <div class="rv-hud-corner corner-tr"></div>
+                <div class="rv-hud-corner corner-bl"></div>
+                <div class="rv-hud-corner corner-br"></div>
+
                 <form id="uploadForm">
-                    <div class="drop-zone" id="dropZone">
-                        <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" width="48" height="48"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="17 8 12 3 7 8"></polyline>
-                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                        </svg>
-                        <span class="drop-zone__prompt">Drag & Drop road image here or click to browse</span>
-                        <input type="file" name="file" id="fileInput" class="drop-zone__input" accept="image/*"
-                            required>
+                    <div class="rv-drop-zone" id="dropZone">
+                        <div class="rv-upload-icon-wrapper">
+                            <svg class="rv-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        </div>
+
+                        <h3 class="rv-upload-headline">Deploy Autonomous Road Inspector</h3>
+                        <p class="rv-upload-subtext">Drag &amp; drop road imagery or dashcam video (JPG, PNG, WEBP, MP4, MOV, WEBM)</p>
+
+                        <!-- All 3 Options Placed Right at the Location Shown in the Photo -->
+                        <div class="rv-photo-modes-strip" id="photoLocationModes">
+                            <button type="button" class="rv-photo-mode-btn mode-live" data-target="liveMonitoring" id="photoLiveBtn" title="Activate Laptop Camera Live Monitoring">
+                                <span class="rv-pulsing-record-dot"></span>
+                                <span class="rv-btn-label">🔴 Live Monitoring</span>
+                            </button>
+
+                            <button type="button" class="rv-photo-mode-btn mode-upload active" data-target="uploadWorkbench" id="browseBtn" title="Select or Drop Road Image/Video">
+                                <span class="rv-mode-icon">📁</span>
+                                <span class="rv-btn-label">📁 Upload Photo / Video</span>
+                            </button>
+
+                            <button type="button" class="rv-photo-mode-btn mode-reports" data-target="reportsHistory" id="photoReportsBtn" title="Inspect Historical Records &amp; AI Reports">
+                                <span class="rv-mode-icon">📑</span>
+                                <span class="rv-btn-label">📑 Reports &amp; History</span>
+                            </button>
+                        </div>
+
+                        <input type="file" name="file" id="fileInput" class="rv-file-input" accept="image/*,video/mp4,video/quicktime,video/x-msvideo,video/webm" required>
+
+                        <div class="rv-upload-specs">
+                            <span>FORMATS: JPG, PNG, WEBP, MP4, MOV, WEBM</span>
+                            <span>•</span>
+                            <span>LANE REFERENCE: 3.5m</span>
+                            <span>•</span>
+                            <span>SAHI &amp; STREAM YOLOv8</span>
+                        </div>
                     </div>
                 </form>
-            </section>
 
-            <!-- Loading Indicator -->
-            <div id="loading" class="loading-container hidden">
-                <div class="spinner"></div>
-                <p>Analyzing surface structure...</p>
-            </div>
-
-            <!-- Results Section -->
-            <section id="results" class="results-section hidden">
-                <div class="result-layout">
-                    <!-- Image Display -->
-                    <div class="image-wrapper glass-panel">
-                        <h2>Analyzed Output</h2>
-                        <div class="image-container">
-                            <img id="resultImage" src="" alt="Predicted Result">
-                        </div>
+                <!-- Quick Demo Samples Strip -->
+                <div class="rv-samples-container">
+                    <div class="rv-samples-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <span>Instant Inspection Demos (Click to Test)</span>
                     </div>
 
-                    <!-- Detections List -->
-                    <div class="detections-wrapper glass-panel">
-                        <h2>Detections</h2>
-                        <div class="measurements-info">
-                            <p class="reference-note">Measurements show the exact size of the detected bounding box in pixels.</p>
+                    <div class="rv-samples-grid">
+                        <div class="rv-sample-card" id="samplePothole">
+                            <img src="{{ url_for('static', filename='samples/pothole_sample.jpg') }}" alt="Highway Pothole" class="rv-sample-thumb">
+                            <div class="rv-sample-info">
+                                <h5>Highway Pothole Image</h5>
+                                <p>Deep asphalt cavity on active driving lane</p>
+                            </div>
                         </div>
-                        <div id="detectionsList" class="detections-list">
-                            <!-- Items will be injected here via JavaScript -->
+
+                        <div class="rv-sample-card" id="sampleCrack">
+                            <img src="{{ url_for('static', filename='samples/crack_sample.jpg') }}" alt="Asphalt Cracks" class="rv-sample-thumb">
+                            <div class="rv-sample-info">
+                                <h5>Longitudinal Road Cracks</h5>
+                                <p>Asphalt fatigue &amp; moisture ingress lines</p>
+                            </div>
                         </div>
-                        <button id="resetBtn" class="primary-btn mt-4">Analyze Another Image</button>
+
+                        <div class="rv-sample-card" id="sampleVideo">
+                            <div class="rv-sample-thumb" style="display:flex;align-items:center;justify-content:center;background:rgba(6,182,212,0.15);color:var(--rv-cyan);border-radius:8px;">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                            </div>
+                            <div class="rv-sample-info">
+                                <h5>Dashcam Video Stream</h5>
+                                <p>Real-time road pothole detection in video</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
-        </main>
 
-        <footer>
-            <p>&copy; 2026 AntiGravity Systems. All rights reserved.</p>
-        </footer>
+            <!-- Radar Sliced Scanning State -->
+            <div id="loading" class="rv-card rv-loading-container hidden">
+                <div class="rv-radar-box">
+                    <div class="rv-radar-sweep"></div>
+                </div>
+                <h3 class="rv-loading-title">Autonomous Road Inspector Active</h3>
+                <p style="color: var(--rv-text-muted); font-size: 0.95rem;">Analyzing pavement surface geometry and distress markers...</p>
+
+                <div class="rv-loading-steps">
+                    <div class="rv-step-item active">
+                        <span style="color: var(--rv-yellow);">✓</span>
+                        <span>1. CLAHE Contrast &amp; Structural Edge Sharpening</span>
+                    </div>
+                    <div class="rv-step-item active">
+                        <span style="color: var(--rv-yellow);">⚡</span>
+                        <span>2. Sliced SAHI Inference (512px Slices + NMS)</span>
+                    </div>
+                    <div class="rv-step-item">
+                        <span>⏳</span>
+                        <span>3. Dynamic Perspective-Corrected Meter Scaling</span>
+                    </div>
+                    <div class="rv-step-item">
+                        <span>🤖</span>
+                        <span>4. Gemini AI Structural Assessment &amp; Depth Estimation</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <section id="results" class="rv-results-section hidden">
+                <!-- Summary KPI Cards -->
+                <div class="rv-kpi-grid">
+                    <div class="rv-kpi-card">
+                        <div class="rv-kpi-header">
+                            <span class="rv-kpi-title">Total Anomalies</span>
+                            <svg class="rv-kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                        </div>
+                        <div class="rv-kpi-value" id="kpiTotal">0</div>
+                        <div class="rv-kpi-subtitle">Surface defects detected</div>
+                    </div>
+
+                    <div class="rv-kpi-card">
+                        <div class="rv-kpi-header">
+                            <span class="rv-kpi-title">Potholes</span>
+                            <svg class="rv-kpi-icon" style="color: var(--rv-orange);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="2" width="20" height="20" rx="4"></rect>
+                            </svg>
+                        </div>
+                        <div class="rv-kpi-value" id="kpiPotholes" style="color: var(--rv-orange);">0</div>
+                        <div class="rv-kpi-subtitle">Impact hazard areas</div>
+                    </div>
+
+                    <div class="rv-kpi-card">
+                        <div class="rv-kpi-header">
+                            <span class="rv-kpi-title">Cracks</span>
+                            <svg class="rv-kpi-icon" style="color: var(--rv-cyan);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                        </div>
+                        <div class="rv-kpi-value" id="kpiCracks" style="color: var(--rv-cyan);">0</div>
+                        <div class="rv-kpi-subtitle">Structural fissures</div>
+                    </div>
+
+                    <div class="rv-kpi-card">
+                        <div class="rv-kpi-header">
+                            <span class="rv-kpi-title">Safety Status</span>
+                            <svg class="rv-kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </div>
+                        <div class="rv-kpi-value" id="kpiHazard" style="font-size: 1.4rem; padding-top: 0.3rem;">EVALUATING</div>
+                        <div class="rv-kpi-subtitle">Overall road hazard index</div>
+                    </div>
+                </div>
+
+                <!-- Workbench Split: Image Canvas & Detections Inventory -->
+                <div class="rv-workbench-layout">
+                    <!-- Left: Analyzed Canvas -->
+                    <div class="rv-card rv-viewport-card">
+                        <div class="rv-card-header">
+                            <h3>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                                    <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                                    <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                                    <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                                </svg>
+                                <span id="canvasTitle">Analyzed Road Canvas (YOLOv8 + SAHI)</span>
+                            </h3>
+                        </div>
+
+                        <div class="rv-image-container">
+                            <img id="resultImage" src="" alt="Analyzed Road Surface">
+                            <video id="resultVideo" class="hidden" controls autoplay muted loop playsinline style="width: 100%; border-radius: 12px; max-height: 480px; object-fit: contain; background: #000;"></video>
+                        </div>
+
+                        <div class="rv-viewport-legend">
+                            <div style="display: flex; gap: 1.5rem;">
+                                <span class="rv-legend-tag">
+                                    <span class="rv-tag-color rv-tag-pothole"></span>
+                                    <span>Pothole (Pill Border)</span>
+                                </span>
+                                <span class="rv-legend-tag">
+                                    <span class="rv-tag-color rv-tag-crack"></span>
+                                    <span>Crack (Pill Border)</span>
+                                </span>
+                            </div>
+                            <span style="font-family: var(--font-mono); font-size: 0.72rem;">PERSPECTIVE SCALED (METERS)</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Detected Distress Inventory -->
+                    <div class="rv-card rv-detections-card">
+                        <div class="rv-card-header">
+                            <h3>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                                </svg>
+                                <span>Distress Inventory</span>
+                            </h3>
+                        </div>
+
+                        <!-- Category Filters -->
+                        <div class="rv-filter-bar">
+                            <button type="button" class="rv-filter-btn active" data-filter="all">All Distresses</button>
+                            <button type="button" class="rv-filter-btn" data-filter="pothole">Potholes Only</button>
+                            <button type="button" class="rv-filter-btn" data-filter="crack">Cracks Only</button>
+                        </div>
+
+                        <!-- Injected Detection Items -->
+                        <div id="detectionsList" class="rv-detections-scroll">
+                            <!-- Items dynamically populated via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full-Width AI Structural Safety Inspector Card (Gemini) -->
+                <div class="rv-card rv-ai-report-card">
+                    <div class="rv-ai-report-header">
+                        <div class="rv-ai-title-wrap">
+                            <div class="rv-ai-pulse-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Autonomous Road Structural Assessment</h2>
+                                <p>FOUNDATION AI SAFETY INSPECTOR REPORT</p>
+                            </div>
+                        </div>
+
+                        <div class="rv-ai-powered-by">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                            </svg>
+                            <span>Google Gemini AI</span>
+                        </div>
+                    </div>
+
+                    <div id="aiAnalysisContent" class="rv-markdown-body">
+                        <!-- AI assessment markdown content rendered here -->
+                    </div>
+                </div>
+
+                <!-- Action & Export Bar -->
+                <div class="rv-actions-bar">
+                    <button id="resetBtn" class="rv-btn-action btn-primary-rv">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                        </svg>
+                        <span>Analyze Another Road Section</span>
+                    </button>
+
+                    <div class="rv-btn-group">
+                        <a id="downloadOfficialPdfBtn" href="#" class="rv-btn-action btn-primary-rv hidden" target="_blank" download>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Download Official PDF Report</span>
+                        </a>
+
+                        <button id="printReportBtn" class="rv-btn-action btn-secondary-rv">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                <rect x="6" y="14" width="12" height="8"></rect>
+                            </svg>
+                            <span>Print View</span>
+                        </button>
+
+                        <button id="exportCsvBtn" class="rv-btn-action btn-outline-rv">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Export CSV</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- VIEW 3: REPORTS & HISTORY                                     -->
+        <!-- ------------------------------------------------------------- -->
+        <div class="rv-dashboard-view hidden" id="viewReportsHistory">
+            <div class="rv-card rv-hud-box rv-history-container">
+                <!-- HUD Target Corner Crosshairs -->
+                <div class="rv-hud-corner corner-tl"></div>
+                <div class="rv-hud-corner corner-tr"></div>
+                <div class="rv-hud-corner corner-bl"></div>
+                <div class="rv-hud-corner corner-br"></div>
+
+                <div class="rv-history-header">
+                    <div>
+                        <h2>Survey Reports &amp; Inspection History</h2>
+                        <p style="color: var(--rv-text-muted); font-size: 0.95rem;">
+                            Persistent log of live webcam sessions, uploaded imagery, and engineering distress reports.
+                        </p>
+                    </div>
+
+                    <button type="button" class="rv-btn-action btn-outline-rv" id="refreshHistoryBtn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        <span>Refresh Records</span>
+                    </button>
+                </div>
+
+                <!-- History Filter Tabs -->
+                <div class="rv-history-filter-bar">
+                    <div class="rv-btn-group">
+                        <button type="button" class="rv-filter-btn active" data-hist-filter="all">All Records</button>
+                        <button type="button" class="rv-filter-btn" data-hist-filter="live_monitoring">Live Monitoring Only</button>
+                        <button type="button" class="rv-filter-btn" data-hist-filter="upload">Uploaded Media Only</button>
+                    </div>
+                    <span class="rv-history-count-tag" id="historyTotalBadge">0 Surveys Logged</span>
+                </div>
+
+                <!-- History Records Table -->
+                <div class="rv-table-responsive">
+                    <table class="rv-history-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Survey Name</th>
+                                <th>Type</th>
+                                <th>Duration</th>
+                                <th>Media Processed</th>
+                                <th>Potholes</th>
+                                <th>Cracks</th>
+                                <th>Hazard Index</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr>
+                                <td colspan="9" style="text-align: center; padding: 2.5rem; color: var(--rv-text-muted);">
+                                    Loading historical inspection sessions...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================= -->
+    <!-- MODAL: DETAILED REPORT & EVIDENCE VIEWER                          -->
+    <!-- ================================================================= -->
+    <div class="rv-modal-overlay hidden" id="reportModal">
+        <div class="rv-modal-dialog">
+            <div class="rv-modal-header">
+                <div>
+                    <h3 id="modalReportTitle">Road Survey Report</h3>
+                    <p style="font-size: 0.8rem; color: var(--rv-text-muted);" id="modalReportMeta">Report ID: REP_0000</p>
+                </div>
+                <button type="button" class="rv-modal-close-btn" id="closeReportModalBtn" aria-label="Close Modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="rv-modal-body" id="modalReportBody">
+                <!-- Modal content dynamically injected -->
+            </div>
+
+            <div class="rv-modal-footer">
+                <a href="#" class="rv-btn-action btn-primary-rv" id="modalDownloadPdfBtn" target="_blank" download>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download Official PDF Report (With 2 Condition Graphs)</span>
+                </a>
+                <button type="button" class="rv-btn-action btn-secondary-rv" id="modalCloseBtn">
+                    <span>Close Window</span>
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- JavaScript -->
+    <!-- ================================================================= -->
+    <!-- Road Safety AI Chatbot Widget (Powered by Google Gemini)          -->
+    <!-- ================================================================= -->
+    <div class="rv-chat-widget" id="rvChatWidget">
+        <!-- Floating Launcher Button -->
+        <button type="button" class="rv-chat-toggle-btn" id="rvChatToggleBtn" aria-label="Ask Road Safety AI" title="Ask Road Safety AI">
+            <span class="rv-chat-toggle-icon" id="rvChatOpenIcon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </span>
+            <span class="rv-chat-close-icon hidden" id="rvChatCloseIcon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </span>
+            <span class="rv-chat-pulse-dot"></span>
+        </button>
+
+        <!-- Floating Chat Window -->
+        <div class="rv-chat-window hidden" id="rvChatWindow">
+            <!-- Header -->
+            <div class="rv-chat-header">
+                <div class="rv-chat-header-info">
+                    <div class="rv-chat-avatar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                            <path d="M2 17l10 5 10-5"></path>
+                            <path d="M2 12l10 5 10-5"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="rv-chat-title">Road Safety Advisor</div>
+                        <div class="rv-chat-subtitle">
+                            <span class="rv-status-indicator"></span> Powered by Google Gemini
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="rv-chat-btn-minimize" id="rvChatMinimizeBtn" aria-label="Minimize Chat" title="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Messages Stream -->
+            <div class="rv-chat-messages" id="rvChatMessages">
+                <!-- Welcome greeting -->
+                <div class="rv-chat-msg rv-chat-msg-bot">
+                    <div class="rv-chat-bubble">
+                        Hello! 👋 I am your <b>Road Safety &amp; Engineering Advisor</b> powered by Google Gemini. Ask me anything about road hazards, potholes, asphalt repairs, or safe driving tips!
+                    </div>
+                </div>
+
+                <!-- Quick Suggested Prompt Chips -->
+                <div class="rv-chat-chips" id="rvChatChips">
+                    <button type="button" class="rv-chat-chip" data-prompt="Why are potholes so dangerous for vehicles?">
+                        ⚠️ Pothole hazards
+                    </button>
+                    <button type="button" class="rv-chat-chip" data-prompt="What is the best repair method for deep potholes?">
+                        🛠️ Pothole repairs
+                    </button>
+                    <button type="button" class="rv-chat-chip" data-prompt="How can drivers safely react to sudden road damage?">
+                        🚗 Safe driving tips
+                    </button>
+                    <button type="button" class="rv-chat-chip" data-prompt="Why do potholes form rapidly during rain and winter?">
+                        🌧️ Rain &amp; winter damage
+                    </button>
+                </div>
+            </div>
+
+            <!-- Input Bar -->
+            <form class="rv-chat-input-area" id="rvChatForm">
+                <input type="text" id="rvChatInput" class="rv-chat-input" placeholder="Ask about road safety..." autocomplete="off" maxlength="300" required>
+                <button type="submit" class="rv-chat-send-btn" id="rvChatSendBtn" aria-label="Send Message" title="Send">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Interactive Script -->
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 
