@@ -31,9 +31,15 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("FLASK_SECRET_KEY", "roadvision-ai-secret-key-change-me")
 
-UPLOADS_DIR = Path(__file__).parent / "uploads"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+if IS_VERCEL:
+    os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/Ultralytics")
+
+UPLOADS_DIR = Path("/tmp/uploads") if IS_VERCEL else (Path(__file__).parent / "uploads")
+RESULTS_DIR = Path("/tmp/results") if IS_VERCEL else (Path(__file__).parent / "static" / "results")
 (UPLOADS_DIR / "sessions").mkdir(parents=True, exist_ok=True)
 (UPLOADS_DIR / "reports").mkdir(parents=True, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def get_secret(key: str, default: str = "") -> str:
@@ -931,7 +937,7 @@ def process_video_file(video_path: str, output_filename: str):
     if total_frames > 180:
         frame_step = max(1, total_frames // 180)
 
-    results_dir = Path(__file__).parent / "static" / "results"
+    results_dir = RESULTS_DIR
     results_dir.mkdir(parents=True, exist_ok=True)
 
     temp_raw_path = str(results_dir / f"temp_{output_filename}")
@@ -1332,6 +1338,15 @@ def serve_upload(filename):
     if ".." in safe_path.parts:
         abort(403)
     return send_from_directory(str(UPLOADS_DIR), filename)
+
+
+@app.route("/static/results/<path:filename>")
+def serve_result(filename):
+    """Serve annotated video results from RESULTS_DIR (including /tmp on serverless hosts)."""
+    safe_path = Path(filename)
+    if ".." in safe_path.parts:
+        abort(403)
+    return send_from_directory(str(RESULTS_DIR), filename)
 
 
 @app.route("/api/monitoring/sessions", methods=["POST"])

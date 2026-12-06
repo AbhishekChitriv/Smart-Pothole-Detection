@@ -5,7 +5,7 @@ import threading
 from pathlib import Path
 from datetime import datetime
 
-DB_PATH = Path(__file__).parent / "roadvision.db"
+DB_PATH = Path("/tmp/roadvision.db") if os.environ.get("VERCEL") else (Path(__file__).parent / "roadvision.db")
 _db_lock = threading.Lock()
 
 def get_db_connection():
